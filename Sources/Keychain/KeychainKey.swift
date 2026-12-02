@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// A typed address for a keychain item: its account name, protection and serialization.
 ///

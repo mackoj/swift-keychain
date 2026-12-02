@@ -38,13 +38,21 @@ extension Secret: CustomStringConvertible, CustomDebugStringConvertible, CustomR
 
 extension Secret: Equatable where Value: Equatable {
   public static func == (lhs: Self, rhs: Self) -> Bool {
+    // unsafe: compares the contiguous bytes in place, with no copy of the secret (iterating the
+    // `Data` or UTF-8 collections instead is 6x to 40x slower). Each buffer pointer is used only
+    // inside its `withUnsafeBytes`/`withUTF8` closure and never escapes it, and
+    // `constantTimeEquals` reads indices below `count` only (SE-0458).
     if let l = lhs.value as? Data, let r = rhs.value as? Data {
-      return l.withUnsafeBytes { l in r.withUnsafeBytes { r in constantTimeEquals(l, r) } }
+      return unsafe l.withUnsafeBytes { l in
+        unsafe r.withUnsafeBytes { r in unsafe constantTimeEquals(l, r) }
+      }
     }
     if var l = lhs.value as? String, var r = rhs.value as? String {
-      // Compares the UTF-8 in place: no copy of the secret into a temporary `Data`.
+      // `withUTF8` is `mutating`: it makes a bridged string's storage contiguous UTF-8 first.
       return l.withUTF8 { l in
-        r.withUTF8 { r in constantTimeEquals(UnsafeRawBufferPointer(l), UnsafeRawBufferPointer(r)) }
+        r.withUTF8 { r in
+          unsafe constantTimeEquals(UnsafeRawBufferPointer(l), UnsafeRawBufferPointer(r))
+        }
       }
     }
     return lhs.value == rhs.value
@@ -52,9 +60,12 @@ extension Secret: Equatable where Value: Equatable {
 }
 
 /// Compares two byte buffers in time that depends only on their length.
+///
+/// Reads `a[i]` and `b[i]` for `i < a.count` only, after checking that `a.count == b.count`.
+@unsafe
 func constantTimeEquals(_ a: UnsafeRawBufferPointer, _ b: UnsafeRawBufferPointer) -> Bool {
   guard a.count == b.count else { return false }
   var diff: UInt8 = 0
-  for i in 0..<a.count { diff |= a[i] ^ b[i] }
+  for i in 0..<a.count { diff |= unsafe a[i] ^ b[i] }
   return diff == 0
 }

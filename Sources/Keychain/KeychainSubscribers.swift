@@ -1,4 +1,4 @@
-import Foundation
+package import Foundation
 
 /// The `stream` subscribers of one store, by key.
 ///

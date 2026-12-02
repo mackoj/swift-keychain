@@ -165,7 +165,9 @@
       let theirs = try peer.sharedSecretFromKeyAgreement(
         with: P256.KeyAgreement.PublicKey(x963Representation: ours.x963Representation)
       )
-      #expect(secret == Secret(theirs.withUnsafeBytes { Data($0) }))
+      // unsafe: `SharedSecret` exposes its bytes only through `withUnsafeBytes`; copied, never escaped.
+      let expected = Secret(unsafe theirs.withUnsafeBytes { unsafe Data($0) })
+      #expect(secret == expected)
     }
   }
 #endif

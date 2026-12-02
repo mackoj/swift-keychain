@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 // swift-keychain's mechanical rules (CLAUDE.md "Rules", docs/DECISIONS.md) as tests, written with
@@ -17,7 +17,16 @@ let package = Package(
       dependencies: [
         .product(name: "LLMCheck", package: "swift-llm-check"),
         .product(name: "SwiftSyntax", package: "swift-syntax"),
+      ],
+      // The library's strict settings (see ../Package.swift).
+      swiftSettings: [
+        .strictMemorySafety(),
+        .enableUpcomingFeature("ExistentialAny"),
+        .enableUpcomingFeature("InternalImportsByDefault"),
+        .enableUpcomingFeature("MemberImportVisibility"),
+        .treatAllWarnings(as: .error),
       ]
     )
-  ]
+  ],
+  swiftLanguageModes: [.v6]
 )

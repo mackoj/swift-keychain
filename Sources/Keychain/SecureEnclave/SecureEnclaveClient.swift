@@ -1,6 +1,6 @@
-import Dependencies
+public import Dependencies
 import DependenciesMacros
-import Foundation
+public import Foundation
 
 /// Creates and uses P-256 keys held in the Secure Enclave.
 ///

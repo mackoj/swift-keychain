@@ -1,5 +1,5 @@
 #if canImport(LocalAuthentication)
-  import LocalAuthentication
+  public import LocalAuthentication
 
   /// A `Sendable` handle on an `LAContext`, passed to reads of protected items and to
   /// Secure Enclave operations.

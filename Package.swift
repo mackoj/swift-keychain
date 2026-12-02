@@ -1,10 +1,16 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+// Swift 6.2 is the floor: `.strictMemorySafety()` (SE-0458) and `.treatAllWarnings(as:)` (SE-0480)
+// are 6.2 manifest APIs. Swift 6 language mode already gives complete strict concurrency checking.
 let swiftSettings: [SwiftSetting] = [
+  .strictMemorySafety(),
+  .enableUpcomingFeature("ExistentialAny"),
+  .enableUpcomingFeature("InternalImportsByDefault"),
+  .enableUpcomingFeature("MemberImportVisibility"),
   .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
   .enableUpcomingFeature("InferIsolatedConformances"),
-  .enableUpcomingFeature("ExistentialAny"),
+  .treatAllWarnings(as: .error),
 ]
 
 let package = Package(
@@ -59,5 +65,6 @@ let package = Package(
       ],
       swiftSettings: swiftSettings
     ),
-  ]
+  ],
+  swiftLanguageModes: [.v6]
 )

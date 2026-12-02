@@ -1,6 +1,6 @@
 #if canImport(CryptoKit)
   import CryptoKit
-  import Foundation
+  public import Foundation
 
   extension SecureEnclaveClient {
     /// A Secure Enclave stand-in backed by software P-256 keys held in memory.
@@ -106,7 +106,9 @@
         throw KeychainError.invalidKey
       }
       let secret = try privateKey.sharedSecretFromKeyAgreement(with: peer)
-      return Secret(secret.withUnsafeBytes { Data($0) })
+      // unsafe: CryptoKit exposes a `SharedSecret`'s bytes only through `withUnsafeBytes`. The
+      // buffer is copied into a `Data` inside the closure and never escapes it (SE-0458).
+      return Secret(unsafe secret.withUnsafeBytes { unsafe Data($0) })
     }
 
     private func item(_ key: SecureEnclaveKeyDescriptor) throws -> Item {

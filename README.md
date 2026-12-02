@@ -32,6 +32,10 @@ A testable, type-safe keychain and Secure Enclave for Swift, as two
 
 Without `KeychainLive` in the app, swift-dependencies reports a missing live value at the first use.
 
+Requires Swift 6.2 or later. The package builds in the Swift 6 language mode with strict memory safety
+(SE-0458): `unsafe` code is limited to `Secret`'s in-place comparison and Security and CryptoKit's C
+boundaries (D-14).
+
 ## Keychain
 
 ### Declare keys

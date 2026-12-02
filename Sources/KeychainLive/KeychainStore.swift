@@ -112,8 +112,7 @@
     }
 
     private func copyData(_ query: [CFString: Any]) throws -> Data {
-      var result: AnyObject?
-      let status = SecItemCopyMatching(query as CFDictionary, &result)
+      let (status, result) = copyMatching(query)
       guard status == errSecSuccess else { throw error(status, else: .loadFailed(status)) }
       guard let data = result as? Data else { throw KeychainError.decodingFailed }
       return data
@@ -160,8 +159,7 @@
       var query = baseQuery(key: key)
       query[kSecReturnAttributes] = true
       query[kSecMatchLimit] = kSecMatchLimitOne
-      var result: AnyObject?
-      let status = SecItemCopyMatching(withoutPrompt(query) as CFDictionary, &result)
+      let (status, result) = copyMatching(withoutPrompt(query))
       if status == errSecItemNotFound { return nil }
       guard status == errSecSuccess else { throw error(status, else: .loadFailed(status)) }
       let item = result as? [CFString: Any] ?? [:]
@@ -205,8 +203,7 @@
       var query = serviceQuery()
       query[kSecReturnAttributes] = true
       query[kSecMatchLimit] = kSecMatchLimitAll
-      var result: AnyObject?
-      let status = SecItemCopyMatching(withoutPrompt(query) as CFDictionary, &result)
+      let (status, result) = copyMatching(withoutPrompt(query))
       if status == errSecItemNotFound { return [] }
       guard status == errSecSuccess else { throw error(status, else: .loadFailed(status)) }
       let items = result as? [[CFString: Any]] ?? []
@@ -269,6 +266,16 @@
       #endif
     }
 
+    /// `SecItemCopyMatching` with its result returned rather than written through a pointer.
+    private func copyMatching(_ query: [CFString: Any]) -> (OSStatus, AnyObject?) {
+      var result: AnyObject?
+      // unsafe: `&result` bridges to the `UnsafeMutablePointer<CFTypeRef?>` out-parameter. The
+      // pointer is valid for the call only, and Security writes at most one retained object to it
+      // (SE-0458).
+      let status = unsafe SecItemCopyMatching(query as CFDictionary, &result)
+      return (status, result)
+    }
+
     private func error(_ status: OSStatus, else fallback: KeychainError) -> KeychainError {
       switch status {
       case errSecItemNotFound: .itemNotFound
@@ -329,15 +336,18 @@
     extraFlags: SecAccessControlCreateFlags = []
   ) throws -> SecAccessControl {
     var error: Unmanaged<CFError>?
+    // unsafe: the out-parameter is an `Unmanaged<CFError>`; on failure Security returns it
+    // retained, and `takeRetainedValue()` below balances that once (SE-0458).
     guard
-      let control = SecAccessControlCreateWithFlags(
+      let control = unsafe SecAccessControlCreateWithFlags(
         nil,
         accessibility.cfValue,
         authentication.flags.union(extraFlags),
         &error
       )
     else {
-      let status = error.map { OSStatus(CFErrorGetCode($0.takeRetainedValue())) } ?? errSecParam
+      let status =
+        unsafe error.map { unsafe OSStatus(CFErrorGetCode($0.takeRetainedValue())) } ?? errSecParam
       throw KeychainError.saveFailed(status)
     }
     return control

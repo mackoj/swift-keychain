@@ -44,7 +44,9 @@ let live = KeychainClient.live(
 let liveEnabled = ProcessInfo.processInfo.environment["SKIP_LIVE_KEYCHAIN_BENCHMARKS"] == nil
 
 let benchmarks: @Sendable () -> Void = {
-  Benchmark.defaultConfiguration = .init(
+  // unsafe: package-benchmark declares `defaultConfiguration` `nonisolated(unsafe)`. It is set
+  // once, here, while benchmarks are registered and before any runs (SE-0458).
+  unsafe Benchmark.defaultConfiguration = .init(
     metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
     // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
     timeUnits: .microseconds,

@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 #if !canImport(Darwin)
   // Darwin's `OSStatus`, so this module builds on Linux.
