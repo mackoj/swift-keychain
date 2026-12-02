@@ -30,6 +30,19 @@ struct SecretTests {
     #expect(Secret(Data([0, 1, 2])[1...]) == Secret(Data([1, 2])))
   }
 
+  @Test func equalityComparesEveryByteOfSameLengthValues() {
+    let bytes = Data(repeating: 7, count: 64)
+    var lastByteDiffers = bytes
+    lastByteDiffers[63] = 8
+    let string = String(repeating: "a", count: 840)
+
+    #expect(Secret(bytes) != Secret(lastByteDiffers))
+    #expect(Secret(bytes) == Secret(Data(repeating: 7, count: 64)))
+    #expect(Secret(string) != Secret(String(string.dropLast()) + "b"))
+    #expect(Secret(Data()) == Secret(Data()))
+    #expect(Secret("") == Secret(""))
+  }
+
   @Test func mapKeepsTheValueWrapped() {
     let length = Secret("hunter2").map(\.count)
     #expect(length == Secret(7))

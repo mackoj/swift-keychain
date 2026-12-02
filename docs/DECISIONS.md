@@ -98,3 +98,21 @@ vault item holds, so it needs no empty marker items beside it.
 - Only label and comment: they are the generic-password attributes a caller may own freely (`kSecAttrGeneric`
   and `kSecAttrDescription` stay unused). There is no public "attributes of every item": a caller lists keys
   with `keys(_:)` and reads the ones it needs, keeping the API typed (D-12).
+
+## D-14 · Swift 6.2, strict memory safety, `unsafe` only at C boundaries
+Every package here (library, `Benchmarks/`, `Architecture/`) builds in the Swift 6 language mode with
+`.strictMemorySafety()` (SE-0458), `ExistentialAny` (SE-0335), `InternalImportsByDefault` (SE-0409),
+`MemberImportVisibility` (SE-0444) and `.treatAllWarnings(as: .error)` (SE-0480). Those two settings are 6.2
+manifest APIs, so 6.2 is the floor; CI's Linux job builds it with `swift:6.2`.
+- A module is imported `public` only where the public API shows its types (`Foundation`'s `Data`, `Dependencies`'
+  `DependencyKey`, `LocalAuthentication`'s `LAContext`, `Keychain` from `KeychainLive`); `KeychainSubscribers`
+  imports Foundation `package` for `UUID`. Security, CryptoKit and `DependenciesMacros` stay internal.
+- `Secret`'s constant-time `==` (D-9) keeps comparing the contiguous bytes through `withUnsafeBytes` /
+  `withUTF8`, marked `unsafe`: iterating the `Data` and UTF-8 collections instead measured 6x (`Data`) to 40x
+  (`String`) slower. `Span` would be the safe form, but `Data.span` and `String.utf8.span` need the OS 26
+  standard library, above this package's deployment targets.
+- Each other `unsafe` is a C or Objective-C boundary that has no safe form, with its invariant beside it:
+  `SecItemCopyMatching`'s out-parameter (one helper, `copyMatching`), `SecAccessControlCreateWithFlags`'s
+  `Unmanaged<CFError>`, `SharedSecret.withUnsafeBytes`, and in the benchmark tools `String(format:)`, an
+  unretained `XMLParser.delegate` and package-benchmark's `nonisolated(unsafe)` `defaultConfiguration`.
+- `AuthContext` stays `@unchecked Sendable`: `LAContext` is still not `Sendable` in the SDK.

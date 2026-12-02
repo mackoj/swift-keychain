@@ -1,7 +1,7 @@
 #if canImport(Security)
-  import Dependencies
+  public import Dependencies
   import Foundation
-  import Keychain
+  public import Keychain
 
   extension KeychainClient: DependencyKey {
     /// The real keychain, scoped to the main bundle identifier.

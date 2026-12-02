@@ -1,8 +1,8 @@
 #if canImport(Security) && canImport(CryptoKit)
   import CryptoKit
-  import Dependencies
+  public import Dependencies
   import Foundation
-  import Keychain
+  public import Keychain
   import Security
 
   #if canImport(LocalAuthentication)
@@ -106,7 +106,9 @@
           return try enclaveCall {
             let privateKey = try SecureEnclave.P256.KeyAgreement.PrivateKey(handle, context)
             let secret = try privateKey.sharedSecretFromKeyAgreement(with: peer)
-            return Secret(secret.withUnsafeBytes { Data($0) })
+            // unsafe: CryptoKit exposes a `SharedSecret`'s bytes only through `withUnsafeBytes`. The
+            // buffer is copied into a `Data` inside the closure and never escapes it (SE-0458).
+            return Secret(unsafe secret.withUnsafeBytes { unsafe Data($0) })
           }
         }
       )

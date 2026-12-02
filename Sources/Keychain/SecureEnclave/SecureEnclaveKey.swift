@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// What a Secure Enclave key is for. A key has one purpose; the type parameter of
 /// `SecureEnclaveKey` makes the compiler check it.
