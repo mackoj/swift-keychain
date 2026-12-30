@@ -25,10 +25,10 @@ To compare the opt-in serializer with the Codable key, run
 `SWIFT_SERIALIZATION=1 SKIP_LIVE_KEYCHAIN_BENCHMARKS=1 BENCHMARK_DISABLE_JEMALLOC=true xcrun swift package --package-path Benchmarks benchmark --filter 'Encode and decode, (Codable|serialization) key' --no-progress`.
 This needs Swift 6.4 and macOS 27.
 
-Two runs on a shared macOS 27 machine with Xcode Swift 6.4.4 and swift-serialization 0.1.2 measured
-p50 wall clock per credential round trip at 5,591–7,549 ns for Foundation Codable and 1,374–2,039 ns for
-the opt-in key. jemalloc was disabled, so allocation counts were not measured. These illustrative numbers
-vary with system load and are not a guarantee for other models or workloads.
+On an otherwise idle Apple M5 Pro, macOS 27.3, Xcode Swift 6.4.4 and swift-serialization 0.1.2 (2026-12-30), a
+credential round trip took 2.85 µs and 35 mallocs with Foundation Codable, and 1.14 µs and 14 mallocs with the opt-in
+key (p50 wall clock). Times are from two runs that agreed within 1%, measured without malloc or retain
+instrumentation; mallocs come from a separate pass. They are not a guarantee for other models or workloads.
 
 ## Measure a change
 

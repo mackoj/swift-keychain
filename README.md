@@ -98,8 +98,8 @@ let accountKey = KeychainKey<Account>(serializationJSON: "account")
 
 Existing `Codable` keys continue to use Foundation's JSON and can read their stored data as before.
 The two JSON representations are not guaranteed to match for every type: verify compatibility before using
-the new initializer for an existing item. In two shared-machine runs, the credential round trip measured
-5,591–7,549 ns with Foundation Codable and 1,374–2,039 ns with swift-serialization 0.1.2 (p50); see
+the new initializer for an existing item. On an Apple M5 Pro, the credential round trip measured
+2.85 µs with Foundation Codable and 1.14 µs with swift-serialization 0.1.2 (p50); see
 [performance](docs/performance.md) for the setup and limitations.
 
 ### Use it
