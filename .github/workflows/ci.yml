@@ -50,3 +50,21 @@ jobs:
       - name: Summary
         if: always()
         run: cat build/test-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+  serialization:
+    name: Linux (serialization trait, ${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: swift:6.4
+    strategy:
+      matrix:
+        version: [minimum, latest]
+    env:
+      SWIFT_SERIALIZATION: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Resolve minimum supported serialization release
+        if: matrix.version == 'minimum'
+        run: swift package resolve swift-serialization --version 0.1.0
+      - name: Test opt-in serialization and Codable compatibility
+        run: swift test --filter 'SerializationKeyTests|CodableDefaultTests'

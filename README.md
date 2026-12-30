@@ -29,6 +29,7 @@ A testable, type-safe keychain and Secure Enclave for Swift, as two
 |---|---|---|
 | `Keychain` | every module that reads or writes secrets, and their tests | Dependencies |
 | `KeychainLive` | the app target only | Security, CryptoKit |
+| `KeychainSerialization` | modules opting into swift-serialization | Keychain, swift-serialization |
 
 Without `KeychainLive` in the app, swift-dependencies reports a missing live value at the first use.
 
@@ -65,6 +66,41 @@ extension KeychainKey where Value == [String: String] {
 
 `String` keys store UTF-8, `Data` keys store bytes as is, `Codable` keys store JSON. For anything else, pass
 `encode:` and `decode:`. The default accessibility is `.afterFirstUnlockThisDeviceOnly`.
+
+### swift-serialization (experimental)
+
+The separate `KeychainSerialization` product offers `KeychainKey(serializationJSON:)` for types
+conforming to swift-serialization's `CommonSerializable` and `CommonDeserializable`. It is behind the
+`Serialization` trait and needs Swift 6.4 and OS 27. Set `SWIFT_SERIALIZATION=1` during every package
+resolution and build: this declares the dependency, raises the deployment floor and enables the trait (D-15).
+Without it, the dependency is not fetched and the default platform requirements stay unchanged.
+
+Use a swift-keychain revision containing this feature, and add both products to the consuming target:
+
+```swift
+.package(url: "https://github.com/mackoj/swift-keychain", branch: "main", traits: ["Serialization"]),
+.package(url: "https://github.com/swiftlang/swift-serialization", .upToNextMinor(from: "0.1.0")),
+// Target dependencies:
+.product(name: "KeychainSerialization", package: "swift-keychain"),
+.product(name: "Serialization", package: "swift-serialization"),
+```
+
+```swift
+import Keychain
+import KeychainSerialization
+import Serialization
+
+@CommonSerializable
+@CommonDeserializable
+struct Account: Sendable { let username: String }
+let accountKey = KeychainKey<Account>(serializationJSON: "account")
+```
+
+Existing `Codable` keys continue to use Foundation's JSON and can read their stored data as before.
+The two JSON representations are not guaranteed to match for every type: verify compatibility before using
+the new initializer for an existing item. In two shared-machine runs, the credential round trip measured
+5,591–7,549 ns with Foundation Codable and 1,374–2,039 ns with swift-serialization 0.1.2 (p50); see
+[performance](docs/performance.md) for the setup and limitations.
 
 ### Use it
 

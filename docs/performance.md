@@ -1,7 +1,7 @@
 # Measuring and profiling
 
 The benchmarks live in `Benchmarks/`, a separate package on
-[package-benchmark](https://github.com/ordo-one/package-benchmark), so the library never depends on it. Run
+[benchmark](https://github.com/ordo-one/benchmark), so the library never depends on it. Run
 everything from the repository root. package-benchmark counts mallocs with jemalloc (`brew install jemalloc`);
 set `BENCHMARK_DISABLE_JEMALLOC=true` to build without it, as CI does.
 
@@ -10,6 +10,7 @@ set `BENCHMARK_DISABLE_JEMALLOC=true` to build without it, as CI does.
 | Group | Benchmarks | Unit |
 |---|---|---|
 | Typed keys | encode then decode through a `String`, `Data` and `Codable` key | ns per operation |
+| Typed keys (opt-in) | encode then decode the same credentials using swift-serialization | ns per operation |
 | `Secret` | constant-time `==` on a 840-byte `String` and 32 bytes of `Data` | ns per operation |
 | In-memory client | save and load, `loadIfPresent` of a missing item, `exists`, a stream's first value | ns per operation |
 | In-memory client | prefill 100 entries; `keys(_:)` over 100 items, 100 times | µs |
@@ -19,6 +20,15 @@ The live benchmarks use the real login keychain, like the live tests: `dataProte
 own (`swift-keychain.benchmarks.<UUID>`), emptied after each benchmark, so a run leaves no item behind. Set
 `SKIP_LIVE_KEYCHAIN_BENCHMARKS=1` to leave them out. They need the plugin's sandbox off (`--disable-sandbox`): in the
 sandbox every keychain call fails with `errSecParam` (-50).
+
+To compare the opt-in serializer with the Codable key, run
+`SWIFT_SERIALIZATION=1 SKIP_LIVE_KEYCHAIN_BENCHMARKS=1 BENCHMARK_DISABLE_JEMALLOC=true xcrun swift package --package-path Benchmarks benchmark --filter 'Encode and decode, (Codable|serialization) key' --no-progress`.
+This needs Swift 6.4 and macOS 27.
+
+Two runs on a shared macOS 27 machine with Xcode Swift 6.4.4 and swift-serialization 0.1.2 measured
+p50 wall clock per credential round trip at 5,591–7,549 ns for Foundation Codable and 1,374–2,039 ns for
+the opt-in key. jemalloc was disabled, so allocation counts were not measured. These illustrative numbers
+vary with system load and are not a guarantee for other models or workloads.
 
 ## Measure a change
 

@@ -114,5 +114,13 @@ manifest APIs, so 6.2 is the floor; CI's Linux job builds it with `swift:6.2`.
 - Each other `unsafe` is a C or Objective-C boundary that has no safe form, with its invariant beside it:
   `SecItemCopyMatching`'s out-parameter (one helper, `copyMatching`), `SecAccessControlCreateWithFlags`'s
   `Unmanaged<CFError>`, `SharedSecret.withUnsafeBytes`, and in the benchmark tools `String(format:)`, an
-  unretained `XMLParser.delegate` and package-benchmark's `nonisolated(unsafe)` `defaultConfiguration`.
+  unretained `XMLParser.delegate`.
 - `AuthContext` stays `@unchecked Sendable`: `LAContext` is still not `Sendable` in the SDK.
+
+## D-15 · swift-serialization is an explicit opt-in
+swift-serialization requires Swift 6.4 and OS 27, above the package's default floor. With
+`SWIFT_SERIALIZATION=1`, the manifest declares the dependency, raises the floor and enables the
+`Serialization` trait; otherwise the dependency is not declared. `KeychainSerialization` offers a
+separately labelled initializer, leaving the `Codable` initializer and its stored representation unchanged.
+Before moving an existing item, callers must check the representations for their type. Serialization errors
+are mapped to the existing payload-free errors (D-8).

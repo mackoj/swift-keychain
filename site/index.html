@@ -273,6 +273,7 @@ struct Session {
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M4 12l4-4M4 12l4 4"/><path d="M14 6h6v12h-6"/></svg></div>
         <h3>Typed keys only</h3>
         <p><code>String</code> keys store UTF-8, <code>Data</code> keys store bytes, <code>Codable</code> keys store JSON, and anything else passes its own <code>encode</code>/<code>decode</code>. There is no string-keyed <code>save</code> or <code>load</code> to reach for.</p>
+        <p>Experimental swift-serialization JSON keys are opt-in with <code>SWIFT_SERIALIZATION=1</code> and the <code>Serialization</code> trait; they require Swift 6.4 and OS 27. Existing Codable keys and their stored data stay unchanged. Two shared-machine runs measured credential round trips at 5,591–7,549 ns (Codable) and 1,374–2,039 ns (swift-serialization 0.1.2), p50. <a href="https://github.com/mackoj/swift-keychain#swift-serialization-experimental">Setup and compatibility</a> · <a href="https://github.com/mackoj/swift-keychain/blob/main/docs/performance.md">Benchmark details</a>.</p>
       </div>
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg></div>
