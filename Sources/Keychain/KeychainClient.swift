@@ -1,6 +1,6 @@
 public import Dependencies
 import DependenciesMacros
-public import Foundation
+package import Foundation
 
 /// Reads and writes generic-password keychain items.
 ///
