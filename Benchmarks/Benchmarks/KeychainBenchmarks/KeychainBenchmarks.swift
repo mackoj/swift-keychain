@@ -3,11 +3,24 @@ import Foundation
 import Keychain
 import KeychainLive
 
-struct Credentials: Codable, Equatable, Sendable {
-  var username: String
-  var password: String
-  var scopes: [String]
-}
+#if SERIALIZATION
+  import KeychainSerialization
+  import Serialization
+
+  @CommonSerializable
+  @CommonDeserializable
+  struct Credentials: Codable, Equatable, Sendable {
+    var username: String
+    var password: String
+    var scopes: [String]
+  }
+#else
+  struct Credentials: Codable, Equatable, Sendable {
+    var username: String
+    var password: String
+    var scopes: [String]
+  }
+#endif
 
 extension KeychainKey where Value == String {
   static let token = KeychainKey("auth.token")
@@ -44,9 +57,7 @@ let live = KeychainClient.live(
 let liveEnabled = ProcessInfo.processInfo.environment["SKIP_LIVE_KEYCHAIN_BENCHMARKS"] == nil
 
 let benchmarks: @Sendable () -> Void = {
-  // unsafe: package-benchmark declares `defaultConfiguration` `nonisolated(unsafe)`. It is set
-  // once, here, while benchmarks are registered and before any runs (SE-0458).
-  unsafe Benchmark.defaultConfiguration = .init(
+  Benchmark.defaultConfiguration = .init(
     metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
     // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
     timeUnits: .microseconds,
@@ -75,6 +86,15 @@ let benchmarks: @Sendable () -> Void = {
       blackHole(try KeychainKey.credentials.decode(KeychainKey.credentials.encode(credentials)))
     }
   }
+
+  #if SERIALIZATION
+    let serializationKey = KeychainKey<Credentials>(serializationJSON: "user.credentials")
+    Benchmark("Encode and decode, serialization key", configuration: perOperation) { benchmark in
+      for _ in benchmark.scaledIterations {
+        blackHole(try serializationKey.decode(serializationKey.encode(credentials)))
+      }
+    }
+  #endif
 
   // MARK: Secret
 

@@ -21,6 +21,7 @@ It is a rewrite, not a fork, of the ideas in `dktunited/swift-dependencies-keych
 - `KeychainItemAttributes`: an item's label and comment, read and changed without its data (D-13).
 - `KeychainKey` initialisers for `Data` (as is), `String` (UTF-8), `Codable` (JSON) and custom closures. A key
   carries its accessibility and authentication gate.
+- An opt-in `KeychainSerialization` product provides a distinct swift-serialization JSON key (D-15).
 - Implementations: `.live(service:accessGroup:dataProtection:)` (and `liveValue`), `.inMemory(authenticate:
   prefilling:)`, `.noop`, `.failing(_:)`, and the macro's unimplemented `testValue`.
 

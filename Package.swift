@@ -13,22 +13,34 @@ let swiftSettings: [SwiftSetting] = [
   .treatAllWarnings(as: .error),
 ]
 
+// SwiftPM cannot inspect enabled traits in the manifest; opt-in builds raise the deployment floor.
+let serialization = Context.environment["SWIFT_SERIALIZATION"] == "1"
+
 let package = Package(
   name: "swift-keychain",
-  platforms: [
-    .iOS(.v16),
-    .macOS(.v13),
-    .tvOS(.v16),
-    .watchOS(.v9),
-    .visionOS(.v1),
-  ],
+  platforms: serialization
+    ? [.iOS("27"), .macOS("27"), .tvOS("27"), .watchOS("27"), .visionOS("27")]
+    : [.iOS(.v16), .macOS(.v13), .tvOS(.v16), .watchOS(.v9), .visionOS(.v1)],
   products: [
     .library(name: "Keychain", targets: ["Keychain"]),
     .library(name: "KeychainLive", targets: ["KeychainLive"]),
+    .library(name: "KeychainSerialization", targets: ["KeychainSerialization"]),
+  ],
+  traits: [
+    .trait(name: "Serialization", description: "Set SWIFT_SERIALIZATION=1 to enable."),
+    .default(enabledTraits: serialization ? ["Serialization"] : []),
   ],
   dependencies: [
     .package(url: "https://github.com/pointfreeco/swift-dependencies", from: "1.9.0")
-  ],
+  ]
+    + (serialization
+      ? [
+        .package(
+          url: "https://github.com/swiftlang/swift-serialization.git",
+          .upToNextMinor(from: "0.1.0")
+        )
+      ]
+      : []),
   targets: [
     // Interface: the clients, typed keys, `Secret`, errors and in-memory test doubles.
     // Never imports Security, so feature modules and their tests don't link it.
@@ -47,6 +59,16 @@ let package = Package(
         "Keychain",
         .product(name: "Dependencies", package: "swift-dependencies"),
       ],
+      swiftSettings: swiftSettings
+    ),
+    .target(
+      name: "KeychainSerialization",
+      dependencies: ["Keychain"] + serializationProducts,
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "KeychainSerializationTests",
+      dependencies: ["Keychain", "KeychainSerialization"] + serializationProducts,
       swiftSettings: swiftSettings
     ),
     .testTarget(
@@ -68,3 +90,14 @@ let package = Package(
   ],
   swiftLanguageModes: [.v6]
 )
+
+var serializationProducts: [Target.Dependency] {
+  guard serialization else { return [] }
+  return ["Serialization", "SerializationJSON"].map { name in
+    .product(
+      name: name,
+      package: "swift-serialization",
+      condition: .when(traits: ["Serialization"])
+    )
+  }
+}
